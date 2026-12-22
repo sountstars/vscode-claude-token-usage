@@ -1,0 +1,44 @@
+{
+  "name": "claude-token-usage",
+  "displayName": "Claude Token Usage",
+  "description": "Show today's Claude Code token usage in the VS Code status bar (same numbers as `ccusage daily`).",
+  "version": "0.1.0",
+  "publisher": "sountstars",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/sountstars/vscode-claude-token-usage.git" },
+  "keywords": ["claude", "claude code", "token", "usage", "ccusage", "status bar"],
+  "categories": ["Other"],
+  "engines": { "vscode": "^1.80.0" },
+  "main": "./extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "contributes": {
+    "commands": [
+      { "command": "claudeTokenUsage.refresh", "title": "Claude Token Usage: 刷新" }
+    ],
+    "configuration": {
+      "title": "Claude Token Usage",
+      "properties": {
+        "claudeTokenUsage.alignment": {
+          "type": "string",
+          "enum": ["left", "right"],
+          "default": "left",
+          "description": "显示在状态栏左侧还是右侧（改完重载窗口生效）"
+        },
+        "claudeTokenUsage.priority": {
+          "type": "number",
+          "default": 0,
+          "description": "同一侧内的排序，数字越大越靠左（改完重载窗口生效）"
+        },
+        "claudeTokenUsage.refreshSeconds": {
+          "type": "number",
+          "default": 60,
+          "minimum": 10,
+          "description": "刷新间隔（秒）"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "test": "node usage.test.js"
+  }
+}
