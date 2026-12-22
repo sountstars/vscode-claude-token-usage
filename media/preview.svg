@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif">
+  <defs>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#000" flood-opacity="0.45"/>
+    </filter>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#E08A68"/>
+      <stop offset="1" stop-color="#C2593A"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 背景 -->
+  <rect width="960" height="560" rx="18" fill="#141414"/>
+  <rect x="0.5" y="0.5" width="959" height="559" rx="18" fill="none" stroke="#2a2a2a"/>
+
+  <!-- 标题 -->
+  <rect x="40" y="38" width="44" height="44" rx="11" fill="url(#accent)"/>
+  <polyline points="48,60 56,60 60,50 66,70 71,55 74,60 82,60" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="100" y="58" fill="#f2f2f2" font-size="24" font-weight="700">Claude Token Usage</text>
+  <text x="100" y="80" fill="#9a9a9a" font-size="14">Today · 5-hour block · 7 days · Month — right in your VS Code status bar</text>
+
+  <!-- 左：切换显示类型 -->
+  <g filter="url(#shadow)">
+    <rect x="40" y="112" width="420" height="276" rx="10" fill="#252526" stroke="#3c3c3c"/>
+  </g>
+  <text x="58" y="138" fill="#8f8f8f" font-size="12" letter-spacing="1">CLICK · 点击切换显示类型</text>
+  <rect x="56" y="150" width="388" height="30" rx="4" fill="#3c3c3c" stroke="#0e639c"/>
+  <text x="68" y="170" fill="#bdbdbd" font-size="13">状态栏显示哪种统计</text>
+
+  <rect x="56" y="190" width="388" height="34" rx="4" fill="#04395e"/>
+  <text x="70" y="212" fill="#e8e8e8" font-size="14">✓  今日</text>
+  <text x="250" y="212" fill="#9cc4e4" font-size="12">今天 0 点到现在</text>
+
+  <text x="70" y="248" fill="#d4d4d4" font-size="14">    5h</text>
+  <text x="250" y="248" fill="#8f8f8f" font-size="12">当前 5 小时计费窗口</text>
+  <text x="70" y="282" fill="#d4d4d4" font-size="14">    7天</text>
+  <text x="250" y="282" fill="#8f8f8f" font-size="12">最近 7 天（含今天）</text>
+  <text x="70" y="316" fill="#d4d4d4" font-size="14">    本月</text>
+  <text x="250" y="316" fill="#8f8f8f" font-size="12">本月 1 日到现在</text>
+  <line x1="56" y1="334" x2="444" y2="334" stroke="#3c3c3c"/>
+  <text x="70" y="362" fill="#d4d4d4" font-size="14">⟳  立即刷新</text>
+
+  <!-- 右：悬停明细 -->
+  <g filter="url(#shadow)">
+    <rect x="500" y="112" width="420" height="276" rx="10" fill="#252526" stroke="#454545"/>
+  </g>
+  <text x="518" y="138" fill="#8f8f8f" font-size="12" letter-spacing="1">HOVER · 悬停查看明细</text>
+  <text x="518" y="166" fill="#e8e8e8" font-size="15" font-weight="700">Claude Code 用量</text>
+
+  <g font-size="14">
+    <text x="518" y="196" fill="#bdbdbd">今日</text>
+    <text x="902" y="196" fill="#e8e8e8" text-anchor="end" font-weight="600">348.0M</text>
+    <text x="518" y="222" fill="#bdbdbd">5 小时窗口</text>
+    <text x="902" y="222" fill="#e8e8e8" text-anchor="end" font-weight="600">351.9M <tspan fill="#E08A68" font-weight="400">（剩 0h38m 重置）</tspan></text>
+    <text x="518" y="248" fill="#bdbdbd">近 7 天</text>
+    <text x="902" y="248" fill="#e8e8e8" text-anchor="end" font-weight="600">1.29B</text>
+    <text x="518" y="274" fill="#bdbdbd">本月</text>
+    <text x="902" y="274" fill="#e8e8e8" text-anchor="end" font-weight="600">2.24B</text>
+  </g>
+  <line x1="518" y1="290" x2="902" y2="290" stroke="#3c3c3c"/>
+  <g font-size="13">
+    <text x="518" y="314" fill="#8f8f8f">模型</text>
+    <text x="800" y="314" fill="#8f8f8f" text-anchor="end">合计</text>
+    <text x="902" y="314" fill="#8f8f8f" text-anchor="end">输出</text>
+    <text x="518" y="340" fill="#d4d4d4" font-family="Menlo, Consolas, monospace">claude-opus-5-5</text>
+    <text x="800" y="340" fill="#d4d4d4" text-anchor="end">260.3M</text>
+    <text x="902" y="340" fill="#d4d4d4" text-anchor="end">402.1K</text>
+    <text x="518" y="366" fill="#d4d4d4" font-family="Menlo, Consolas, monospace">claude-fable-5-1</text>
+    <text x="800" y="366" fill="#d4d4d4" text-anchor="end">87.7M</text>
+    <text x="902" y="366" fill="#d4d4d4" text-anchor="end">164.2K</text>
+  </g>
+
+  <!-- 指引 -->
+  <path d="M250 392 C 250 420, 230 432, 214 446" fill="none" stroke="#5a5a5a" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <path d="M710 392 C 710 420, 340 420, 296 446" fill="none" stroke="#5a5a5a" stroke-width="1.5" stroke-dasharray="4 4"/>
+
+  <!-- 底部状态栏 -->
+  <rect x="40" y="452" width="880" height="28" fill="#007acc"/>
+  <g font-size="13" fill="#ffffff">
+    <text x="52" y="471">⎇ main*</text>
+    <text x="122" y="471">⊗ 0  ⚠ 1</text>
+    <rect x="186" y="452" width="132" height="28" fill="#ffffff" fill-opacity="0.18"/>
+    <polyline points="196,466 201,466 204,459 208,473 211,463 213,466 217,466" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="224" y="471" font-weight="600">今日 348.0M</text>
+    <text x="908" y="471" text-anchor="end" xml:space="preserve">Ln 50, Col 58     UTF-8     LF     JavaScript</text>
+  </g>
+
+  <!-- 底部四种样式 -->
+  <g font-size="13">
+    <rect x="40" y="504" width="160" height="30" rx="6" fill="#1f1f1f" stroke="#2f2f2f"/>
+    <text x="120" y="524" fill="#d4d4d4" text-anchor="middle">∿ 今日 348.0M</text>
+    <rect x="214" y="504" width="220" height="30" rx="6" fill="#1f1f1f" stroke="#2f2f2f"/>
+    <text x="324" y="524" fill="#d4d4d4" text-anchor="middle">∿ 5h 351.9M · 剩0h38m</text>
+    <rect x="448" y="504" width="150" height="30" rx="6" fill="#1f1f1f" stroke="#2f2f2f"/>
+    <text x="523" y="524" fill="#d4d4d4" text-anchor="middle">∿ 7天 1.29B</text>
+    <rect x="612" y="504" width="150" height="30" rx="6" fill="#1f1f1f" stroke="#2f2f2f"/>
+    <text x="687" y="524" fill="#d4d4d4" text-anchor="middle">∿ 本月 2.24B</text>
+    <text x="920" y="524" fill="#6f6f6f" text-anchor="end" font-size="12">100% local · no network</text>
+  </g>
+</svg>
