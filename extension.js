@@ -151,7 +151,6 @@ function activate(context) {
   item.name = 'Claude Token Usage'
   item.text = '$(pulse) …'
   item.command = 'claudeTokenUsage.pickMode'
-  item.show()
 
   const schedule = () => {
     if (timer) clearInterval(timer)
@@ -171,6 +170,7 @@ function activate(context) {
     }),
     { dispose: () => timer && clearInterval(timer) }
   )
+  item.show() // 命令注册成功后再显示，激活失败时不会留下卡在「…」的状态栏项
   schedule()
   refresh(item)
 }

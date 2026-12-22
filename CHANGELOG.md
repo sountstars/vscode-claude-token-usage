@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 — 2026-12-22
+
+- Show the status bar item only after commands are registered, so a failed activation no longer leaves a stuck `…` item.
+
 ## 0.3.0 — 2026-12-22
 
 - **Estimated cost.** Built-in Anthropic API prices (Claude 5 family and 4.x), 5-minute vs 1-hour cache writes, Haiku 5.5 tiers, fast mode. Toggle the status bar between tokens and cost. Override or add prices with `claudeTokenUsage.prices`.
