@@ -73,7 +73,7 @@ Run **Claude Token Usage: Open Dashboard** (or pick it from the status bar menu)
 Download the latest `.vsix` from [Releases](https://github.com/sountstars/vscode-claude-token-usage/releases), then:
 
 ```bash
-code --install-extension claude-token-usage-0.3.0.vsix
+code --install-extension claude-token-usage-0.3.2.vsix
 ```
 
 Or in VS Code: Extensions view → `···` → **Install from VSIX…**

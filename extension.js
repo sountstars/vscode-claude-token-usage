@@ -13,6 +13,7 @@ const MODES = {
 let timer = null
 let running = false
 let last = null
+let lastAt = 0
 const warned = new Set() // 每个窗口每档只提醒一次
 
 const config = () => vscode.workspace.getConfiguration('claudeTokenUsage')
@@ -36,7 +37,7 @@ const blockLine = b => {
 
 const tooltipOf = (u, mode) => {
   const md = new vscode.MarkdownString()
-  md.isTrusted = { enabledCommands: ['claudeTokenUsage.openDashboard', 'claudeTokenUsage.pickMode'] }
+  md.isTrusted = { enabledCommands: ['claudeTokenUsage.openDashboard', 'claudeTokenUsage.pickMode', 'claudeTokenUsage.refresh'] }
   md.appendMarkdown(`**Claude Code 用量** · [仪表盘](command:claudeTokenUsage.openDashboard) · [切换](command:claudeTokenUsage.pickMode)\n\n`)
   md.appendMarkdown(`| | tokens | 费用（估算） |\n|---|---:|---:|\n`)
   for (const [k, name] of [['today', '今日'], ['week', '近 7 天'], ['month', '本月']]) md.appendMarkdown(`| ${name} | ${fmt(u[k].total)} | ${fmtCost(u[k].cost)} |\n`)
@@ -59,6 +60,10 @@ const tooltipOf = (u, mode) => {
       for (const [name, m] of models) md.appendMarkdown(`| \`${name}\` | ${fmt(m.total)} | ${fmt(m.output)} | ${m.unpriced && !m.cost ? '无单价' : fmtCost(m.cost)} |\n`)
     }
   }
+  // 刷新间隔可能设成一小时，标明数字是什么时候的
+  const at = new Date(lastAt)
+  const sec = Math.max(10, Number(config().get('refreshSeconds')) || 60)
+  md.appendMarkdown(`\n更新于 ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')} · 每 ${sec >= 60 ? Math.round(sec / 60) + ' 分钟' : sec + ' 秒'}刷新 · [立即刷新](command:claudeTokenUsage.refresh)`)
   return md
 }
 
@@ -115,13 +120,15 @@ const refresh = async item => {
   running = true
   try {
     last = await allUsage(new Date(), undefined, opts())
+    lastAt = Date.now()
     render(item)
     notify(last)
   } catch (e) {
     item.text = '$(pulse) --'
-    item.tooltip = `读取失败：${e && e.message}`
+    item.tooltip = `读取失败：${e && e.message}（点击重试）`
   } finally {
     running = false
+    item.show() // 读完才显示：不再出现占位的「…」
   }
 }
 
@@ -149,8 +156,21 @@ function activate(context) {
   const alignment = cfg.get('alignment') === 'right' ? vscode.StatusBarAlignment.Right : vscode.StatusBarAlignment.Left
   const item = vscode.window.createStatusBarItem('claudeTokenUsage', alignment, cfg.get('priority', 0))
   item.name = 'Claude Token Usage'
-  item.text = '$(pulse) …'
   item.command = 'claudeTokenUsage.pickMode'
+
+  // 同一窗口里已有另一份在跑（改名 / 重复安装后未重载）：命令名被占，这一份安静退出，不往状态栏加东西
+  let commands
+  try {
+    commands = [
+      vscode.commands.registerCommand('claudeTokenUsage.refresh', () => refresh(item)),
+      vscode.commands.registerCommand('claudeTokenUsage.pickMode', () => pickMode(item)),
+      vscode.commands.registerCommand('claudeTokenUsage.openDashboard', () => openDashboard(opts)),
+    ]
+  } catch (e) {
+    item.dispose()
+    console.warn('[claude-token-usage] 已有另一份在运行，本份不启动：', e && e.message)
+    return
+  }
 
   const schedule = () => {
     if (timer) clearInterval(timer)
@@ -160,9 +180,7 @@ function activate(context) {
 
   context.subscriptions.push(
     item,
-    vscode.commands.registerCommand('claudeTokenUsage.refresh', () => refresh(item)),
-    vscode.commands.registerCommand('claudeTokenUsage.pickMode', () => pickMode(item)),
-    vscode.commands.registerCommand('claudeTokenUsage.openDashboard', () => openDashboard(opts)),
+    ...commands,
     vscode.workspace.onDidChangeConfiguration(e => {
       if (e.affectsConfiguration('claudeTokenUsage.refreshSeconds')) schedule()
       if (e.affectsConfiguration('claudeTokenUsage.prices') || e.affectsConfiguration('claudeTokenUsage.blockLimit')) refresh(item)
@@ -170,7 +188,6 @@ function activate(context) {
     }),
     { dispose: () => timer && clearInterval(timer) }
   )
-  item.show() // 命令注册成功后再显示，激活失败时不会留下卡在「…」的状态栏项
   schedule()
   refresh(item)
 }

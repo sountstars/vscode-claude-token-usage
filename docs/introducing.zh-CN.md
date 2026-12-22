@@ -103,7 +103,7 @@ Pro / Max 的官方额度没有按 token 数公布。要拿到真实额度，得
 到 [Releases](https://github.com/sountstars/vscode-claude-token-usage/releases) 下载 `.vsix`，然后：
 
 ```bash
-code --install-extension claude-token-usage-0.3.0.vsix
+code --install-extension claude-token-usage-0.3.2.vsix
 ```
 
 或者在 VS Code 扩展面板 → `···` → 「从 VSIX 安装…」。装好后重载一下窗口，状态栏左边就会出现。

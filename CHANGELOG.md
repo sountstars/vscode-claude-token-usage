@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2 — 2026-12-22
+
+- No more `…` placeholder: the status bar item appears once the first numbers are ready (or `--` with the reason on hover).
+- If another copy is already running in the same window, this one quietly steps aside instead of failing and leaving a stuck item.
+- Tooltip shows when the numbers were last updated, the refresh interval, and a one-click refresh — useful with long intervals such as one hour.
+
 ## 0.3.1 — 2026-12-22
 
 - Show the status bar item only after commands are registered, so a failed activation no longer leaves a stuck `…` item.

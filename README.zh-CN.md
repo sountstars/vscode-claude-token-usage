@@ -73,7 +73,7 @@
 到 [Releases](https://github.com/sountstars/vscode-claude-token-usage/releases) 下载最新的 `.vsix`，然后：
 
 ```bash
-code --install-extension claude-token-usage-0.3.0.vsix
+code --install-extension claude-token-usage-0.3.2.vsix
 ```
 
 或者在 VS Code 扩展面板 → `···` → **从 VSIX 安装…**

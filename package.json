@@ -2,7 +2,7 @@
   "name": "claude-token-usage",
   "displayName": "Claude Token Usage",
   "description": "Claude Code usage in the VS Code status bar: tokens or estimated cost, 5-hour block burn rate and limit warnings, context usage, and a 30-day dashboard. Same numbers as ccusage, zero dependencies, 100% local.",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "publisher": "sountstars",
   "license": "MIT",
   "icon": "media/icon.png",
