@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <b>简体中文</b>
+  <a href="README.md">English</a> · <b>简体中文</b> · <a href="docs/introducing.zh-CN.md">📝 介绍文章</a>
 </p>
 
 <p align="center">
@@ -173,6 +173,14 @@ pack.sh         不依赖 vsce 的打包脚本
 ```
 
 欢迎提 Issue 和 PR。
+
+## 赞助
+
+如果它帮你省了几次切终端的功夫，欢迎请作者喝杯咖啡；顺手点个 Star 也是很大的鼓励。⭐
+
+<p align="center">
+  <img src="media/donate-alipay.png" width="240" alt="支付宝收款码">
+</p>
 
 ## 许可
 

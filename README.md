@@ -174,6 +174,14 @@ pack.sh         builds the .vsix without vsce
 
 Issues and pull requests are welcome.
 
+## Support / 赞助
+
+If this saves you a trip to the terminal, you can buy me a coffee. Starring the repo helps too. ⭐
+
+<p align="center">
+  <img src="media/donate-alipay.png" width="240" alt="Alipay QR code for donations">
+</p>
+
 ## License
 
 [MIT](LICENSE)
