@@ -5,8 +5,8 @@
 <h1 align="center">Claude Token Usage</h1>
 
 <p align="center">
-  Your <a href="https://claude.com/claude-code">Claude Code</a> token usage, always visible in the VS Code status bar.<br>
-  Today · current 5-hour block · last 7 days · this month — one click to switch.
+  Your <a href="https://claude.com/claude-code">Claude Code</a> usage, always visible in the VS Code status bar.<br>
+  Tokens or estimated cost · 5-hour block burn rate and limit warnings · context usage · a 30-day dashboard.
 </p>
 
 <p align="center">
@@ -26,32 +26,54 @@
 
 ## Why
 
-[`ccusage`](https://github.com/ryoppippi/ccusage) is great, but you have to leave the editor and wait while it scans every session file.
-This extension puts the same numbers where you already look, and refreshes in 1–3 seconds by skipping session files that were not modified in the period.
+[`ccusage`](https://github.com/ryoppippi/ccusage) and [Claude-Code-Usage-Monitor](https://github.com/Maciek-roboblog/Claude-Code-Usage-Monitor) are great, but they live in a terminal you have to open and wait for.
+This extension puts the same numbers where you already look. After the first load it only reads the bytes appended to your session logs, so a refresh takes tens of milliseconds.
 
 ## Features
 
-- **Four views, one click.** Click the status bar item to switch between:
+### Status bar — click to switch
 
-  | View | Status bar | Same numbers as |
-  |---|---|---|
-  | Today | `今日 348.0M` | `ccusage daily` |
-  | 5-hour block | `5h 351.9M · 剩0h38m` (time until reset) | `ccusage blocks --active` |
-  | Last 7 days | `7天 1.29B` | `ccusage daily --since <7 days ago>` |
-  | This month | `本月 2.24B` | `ccusage daily --since <1st>` |
+| View | Example | What it tells you |
+|---|---|---|
+| Today | `今日 348.0M` / `今日 $219` | Tokens or estimated cost since midnight |
+| 5-hour block | `5h 351.9M 88% · 剩0h38m` | Current billing window, share of your limit, time until reset |
+| Session | `会话 42% · 554.2M` | Context window used by your most recent session, plus its total |
+| Last 7 days | `7天 1.29B` | Rolling week |
+| This month | `本月 2.24B` | Since the 1st |
 
-- **Hover for details.** All four totals at once, plus input / output / cache write / cache read and a per-model breakdown for the selected view.
-- **Fast.** One pass over the files computes all four views; a month of heavy use reads in ~2.5 s.
-- **Private.** Reads local files only. No network requests, no telemetry.
-- **Zero dependencies.** ~250 lines of plain JavaScript you can read in five minutes.
-- **Works with any model Claude Code logs**, including models behind relays or proxies.
+- **Tokens or cost** — toggle from the same menu. Cost uses official Anthropic API prices (see below).
+- **Burn rate and projection** — hover shows tokens per minute in the current block and where you'll end up at this pace.
+- **Limit warnings** — the item turns yellow at 80 % of the block limit (or when the projection exceeds it) and red above 100 %; a one-time notification fires per block. Context above 90 % suggests `/compact`.
+- **Hover for everything** — today / 7 days / month / block totals with cost, the block and session lines, and a per-model breakdown.
+
+### Dashboard
+
+Run **Claude Token Usage: Open Dashboard** (or pick it from the status bar menu):
+
+<p align="center">
+  <img src="media/dashboard.png" alt="Dashboard with 30-day chart, per-model and per-project tables, recent sessions (demo data)" width="800">
+</p>
+
+- 30-day daily chart, switchable between tokens and cost, with per-day hover details
+- Summary cards: today, 7 days, 30 days, daily average, cache hit rate, output share
+- Breakdown by model and by project (working directory), plus recent sessions
+- Export daily data as CSV or everything as JSON
+- Follows your VS Code theme
+
+*(Screenshot uses demo data.)*
+
+### Also
+
+- **Private** — reads local files only. No network requests, no telemetry, no credentials.
+- **Zero dependencies** — plain JavaScript you can read in one sitting.
+- **Any model Claude Code logs**, including models behind relays; add their prices yourself.
 
 ## Install
 
 Download the latest `.vsix` from [Releases](https://github.com/sountstars/vscode-claude-token-usage/releases), then:
 
 ```bash
-code --install-extension claude-token-usage-0.2.0.vsix
+code --install-extension claude-token-usage-0.3.0.vsix
 ```
 
 Or in VS Code: Extensions view → `···` → **Install from VSIX…**
@@ -69,21 +91,54 @@ code --install-extension claude-token-usage-*.vsix
 
 | Setting | Default | Description |
 |---|---|---|
-| `claudeTokenUsage.mode` | `today` | `today` / `block` / `week` / `month`. Clicking the status bar item changes this too. |
+| `claudeTokenUsage.mode` | `today` | `today` / `block` / `week` / `month` / `session`. Clicking the status bar changes this too. |
+| `claudeTokenUsage.unit` | `tokens` | `tokens` or `cost`. |
+| `claudeTokenUsage.blockLimit` | `"max"` | Limit for the 5-hour block. `"max"`: your highest completed block in the last 30 days (like `ccusage blocks --token-limit max`). A number: your own limit, same token basis as the status bar (includes cache). `"off"`: no limit. |
+| `claudeTokenUsage.notifications` | `true` | One-time warnings for the block limit and for context above 90 %. |
+| `claudeTokenUsage.prices` | `{}` | Add or override prices in USD per million tokens, keyed by model name or prefix. See below. |
 | `claudeTokenUsage.alignment` | `left` | Which side of the status bar. Reload the window to apply. |
 | `claudeTokenUsage.priority` | `0` | Position within that side; higher is further left. Reload the window to apply. |
 | `claudeTokenUsage.refreshSeconds` | `60` | Refresh interval in seconds (minimum 10). |
 
-Commands: **Claude Token Usage: Switch Display**, **Claude Token Usage: Refresh**.
+Commands: **Open Dashboard**, **Switch Display**, **Refresh**.
+
+### Prices
+
+Built-in prices are Anthropic's first-party API list prices (USD per million tokens, October 2026):
+
+| Model | Input | Output | Cache read |
+|---|---:|---:|---:|
+| `claude-fable-5-1` | 10 | 50 | 0.25 |
+| `claude-opus-5-5` | 4 | 20 | 0.20 |
+| `claude-opus-5`, `claude-opus-4-8/4-7/4-6` | 5 | 25 | 0.50 |
+| `claude-sonnet-5-5`, `claude-sonnet-5` | 2 | 10 | 0.20 |
+| `claude-sonnet-4-6` | 3 | 15 | 0.30 |
+| `claude-haiku-5-5` (≤ 100K prompt / above) | 0.10 / 0.50 | 0.50 / 2.50 | 0.01 / 0.05 |
+| `claude-haiku-4-5` | 1 | 5 | 0.10 |
+
+Cache writes are 1.25× input for the 5-minute TTL and 2× for the 1-hour TTL (Claude Code's logs record which one). Fast mode counts at 2×.
+Models without a price are shown as **无单价** (no price) and excluded from cost; amounts that leave some tokens out are marked `*`.
+
+Using a relay, Bedrock or Vertex? Override with your actual prices:
+
+```json
+"claudeTokenUsage.prices": {
+  "my-relay-model": { "input": 2, "output": 8, "cacheRead": 0.2 },
+  "claude-opus-5-5": { "input": 3, "output": 15 }
+}
+```
+
+`cacheWrite` is optional (defaults to 1.25× / 2× input); `cacheRead` defaults to 0.1× input.
+
+> Cost is an **estimate at API prices**, not a bill. Pro / Max subscriptions are not charged this way.
 
 ## How it counts
 
 - Reads `~/.claude/projects/**/*.jsonl` and `~/.config/claude/projects/**/*.jsonl`, or every path listed in `CLAUDE_CONFIG_DIR` (comma separated).
 - Counts assistant messages that carry a `usage` field, deduplicated by `message.id + requestId` — the same rule as ccusage.
-- Total = input + output + cache creation + cache read.
-- Day, week and month boundaries use your **local** time zone.
-- 5-hour blocks follow ccusage: a block starts at the top of the hour of its first message and lasts 5 hours; a gap of more than 5 hours also starts a new block.
-- Cost is not shown. Offline pricing is often missing for new models, and relay prices differ, so a dollar figure would be misleading.
+- Total = input + output + cache creation + cache read. Day, week and month boundaries use your local time zone.
+- 5-hour blocks follow ccusage: a block starts at the top of the hour of its first message and lasts 5 hours; a gap of more than 5 hours starts a new one. Burn rate = block tokens ÷ minutes between its first and last message.
+- Context usage = input + cache tokens of the session's last message, against the model's context window (1M for current Claude models).
 
 Verified against ccusage on real data: identical totals for today, 7 days and month.
 
@@ -95,21 +150,24 @@ Run **Developer: Reload Window**. If it still is not there, right-click the stat
 **Can I move it?**
 Use `alignment` and `priority`. VS Code does not support dragging status bar items, so this is the only way — for any extension.
 
+**Why is the 5-hour limit my own record and not the official one?**
+Official Pro / Max limits are not published as token counts, and reading them would require your login credentials. `"max"` compares you with your own busiest block, which is what ccusage does too. Set a number if you know your limit.
+
 **It shows `--`.**
 No session files were found. Check that Claude Code has run on this machine, or set `CLAUDE_CONFIG_DIR`.
 
 ## Development
 
 ```bash
-node usage.test.js   # self-test: dedup, day/week/month boundaries, 5-hour blocks, file skipping
+node usage.test.js   # self-test: pricing, dedup, incremental reads, blocks, burn rate, limits, session, dashboard
 ./pack.sh            # build the .vsix
 ```
 
-Project layout:
-
 ```
-usage.js        reading and aggregating session logs (no VS Code dependency)
-extension.js    status bar item, mode picker, tooltip
+usage.js        read and aggregate session logs (no VS Code dependency)
+pricing.js      price table, cost and context window
+extension.js    status bar, mode picker, tooltip, warnings
+dashboard.js    dashboard webview and export
 usage.test.js   self-test
 pack.sh         builds the .vsix without vsce
 ```

@@ -9,7 +9,7 @@ OUT="$NAME-$VER.vsix"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/extension/media"
-cp package.json extension.js usage.js LICENSE README.md CHANGELOG.md "$TMP/extension/"
+cp package.json extension.js usage.js pricing.js dashboard.js LICENSE README.md CHANGELOG.md "$TMP/extension/"
 cp media/icon.png "$TMP/extension/media/"
 cat > "$TMP/[Content_Types].xml" <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>

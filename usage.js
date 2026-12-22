@@ -2,10 +2,13 @@
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
-const readline = require('readline')
+const { costOf, contextWindowOf } = require('./pricing')
 
-const HOUR = 3600 * 1000
+const MIN = 60 * 1000
+const HOUR = 60 * MIN
+const DAY = 24 * HOUR
 const BLOCK_MS = 5 * HOUR
+const TOKEN_KEYS = ['input', 'output', 'cacheCreate', 'cacheRead']
 
 const projectDirs = () => {
   const env = process.env.CLAUDE_CONFIG_DIR
@@ -30,8 +33,8 @@ const listJsonl = dir => {
 
 const num = v => (Number.isFinite(v) ? v : 0)
 
-// 解析一行；不是带 usage 的消息返回 null
-const parseLine = line => {
+// 解析一行；不是带 usage 的消息返回 null。file 用来在日志缺字段时兜底会话 id 和项目名
+const parseLine = (line, file = '') => {
   if (!line.includes('"usage"')) return null
   let d
   try { d = JSON.parse(line) } catch { return null }
@@ -44,12 +47,50 @@ const parseLine = line => {
     key: msg.id && d.requestId ? `${msg.id}:${d.requestId}` : null,
     ts,
     model: msg.model || 'unknown',
+    sessionId: d.sessionId || path.basename(file, '.jsonl'),
+    project: d.cwd ? path.basename(d.cwd) : path.basename(path.dirname(file)),
     input: num(u.input_tokens),
     output: num(u.output_tokens),
     cacheCreate: num(u.cache_creation_input_tokens),
+    cacheCreate1h: num(u.cache_creation && u.cache_creation.ephemeral_1h_input_tokens),
     cacheRead: num(u.cache_read_input_tokens),
+    speed: u.speed || 'standard',
   }
 }
+
+// 会话日志只追加不改写：按文件缓存已解析的记录和读到的字节位置，下次只读新增部分
+const fileCache = new Map() // file -> { offset, entries }
+
+const readEntries = (file, size) =>
+  new Promise(resolve => {
+    let c = fileCache.get(file)
+    if (!c || size < c.offset) c = { offset: 0, entries: [] } // 文件变短：被重写过，从头读
+    fileCache.set(file, c)
+    if (size === c.offset && !c.tail) return resolve(c.entries)
+    // 按字节流式切行：单个会话文件可能几百 MB，整读会超字符串上限；末尾没换行的部分不进缓存，下次重读
+    let pending = Buffer.alloc(0)
+    let pos = c.offset
+    const stream = fs.createReadStream(file, { start: c.offset })
+    stream.on('data', chunk => {
+      const buf = pending.length ? Buffer.concat([pending, chunk]) : chunk
+      let start = 0
+      let nl
+      while ((nl = buf.indexOf(10, start)) !== -1) {
+        const e = parseLine(buf.toString('utf8', start, nl), file)
+        if (e) c.entries.push(e)
+        start = nl + 1
+      }
+      pos += start
+      pending = buf.subarray(start)
+    })
+    const done = () => {
+      c.offset = pos
+      c.tail = pending.length ? parseLine(pending.toString('utf8'), file) : null // 写完但没换行的最后一行
+      resolve(c.tail ? c.entries.concat(c.tail) : c.entries)
+    }
+    stream.on('end', done)
+    stream.on('error', done) // 读到一半文件被轮转等：保留已读部分
+  })
 
 // 读出 [fromMs, toMs) 内的全部用量记录（已去重、按时间升序）
 const collect = async (fromMs, toMs, dirs = projectDirs()) => {
@@ -60,84 +101,185 @@ const collect = async (fromMs, toMs, dirs = projectDirs()) => {
       let st
       try { st = fs.statSync(file) } catch { continue }
       if (st.mtimeMs < fromMs) continue // 区间开始后没写过的文件不可能有区间内的消息
-      // 逐行流式读：单个会话文件可能几百 MB，整读会超字符串上限
-      const rl = readline.createInterface({ input: fs.createReadStream(file, { encoding: 'utf8' }), crlfDelay: Infinity })
-      try {
-        for await (const line of rl) {
-          const e = parseLine(line)
-          if (!e || e.ts < fromMs || e.ts >= toMs) continue
-          if (e.key) {
-            if (seen.has(e.key)) continue
-            seen.add(e.key)
-          }
-          out.push(e)
+      for (const e of await readEntries(file, st.size)) {
+        if (e.ts < fromMs || e.ts >= toMs) continue
+        if (e.key) {
+          if (seen.has(e.key)) continue
+          seen.add(e.key)
         }
-      } catch { /* 读到一半文件被轮转等：跳过该文件剩余部分 */ }
+        out.push(e)
+      }
     }
   }
   return out.sort((a, b) => a.ts - b.ts)
 }
 
-const sum = entries => {
-  const t = { input: 0, output: 0, cacheCreate: 0, cacheRead: 0, total: 0, byModel: {} }
+const emptyBucket = () => ({ input: 0, output: 0, cacheCreate: 0, cacheRead: 0, total: 0, cost: 0, unpriced: 0 })
+
+const addTo = (b, e, cost) => {
+  for (const k of TOKEN_KEYS) b[k] += e[k]
+  const s = e.input + e.output + e.cacheCreate + e.cacheRead
+  b.total += s
+  if (cost === null) b.unpriced += s
+  else b.cost += cost
+}
+
+// 汇总；prices 为用户覆盖的单价。unpriced 是没有单价、没算进 cost 的 token 数
+const sum = (entries, prices) => {
+  const t = { ...emptyBucket(), byModel: {} }
   for (const e of entries) {
-    const m = (t.byModel[e.model] = t.byModel[e.model] || { input: 0, output: 0, cacheCreate: 0, cacheRead: 0, total: 0 })
-    const s = e.input + e.output + e.cacheCreate + e.cacheRead
-    for (const k of ['input', 'output', 'cacheCreate', 'cacheRead']) { t[k] += e[k]; m[k] += e[k] }
-    t.total += s
-    m.total += s
+    const cost = costOf(e, prices)
+    addTo(t, e, cost)
+    addTo((t.byModel[e.model] = t.byModel[e.model] || emptyBucket()), e, cost)
   }
   return t
 }
 
 // 5 小时窗口，规则同 ccusage blocks：窗口从首条消息所在整点开始，满 5 小时或空档超过 5 小时就开新窗口
-const activeBlock = (entries, now) => {
-  let start = null
-  let last = null
-  let list = []
+const blocksOf = entries => {
+  const blocks = []
+  let cur = null
   for (const e of entries) {
-    if (start === null || e.ts >= start + BLOCK_MS || e.ts - last > BLOCK_MS) {
+    if (!cur || e.ts >= cur.start + BLOCK_MS || e.ts - cur.last > BLOCK_MS) {
       const d = new Date(e.ts)
       d.setMinutes(0, 0, 0)
-      start = d.getTime()
-      list = []
+      cur = { start: d.getTime(), end: d.getTime() + BLOCK_MS, first: e.ts, last: e.ts, entries: [] }
+      blocks.push(cur)
     }
-    list.push(e)
-    last = e.ts
+    cur.entries.push(e)
+    cur.last = e.ts
   }
-  if (start === null || now >= start + BLOCK_MS || now - last > BLOCK_MS) return null
-  return { start, end: start + BLOCK_MS, entries: list }
+  return blocks
+}
+
+const isActive = (b, now) => !!b && now < b.end && now - b.last <= BLOCK_MS
+
+const activeBlock = (entries, now) => {
+  const blocks = blocksOf(entries)
+  const last = blocks[blocks.length - 1]
+  return isActive(last, now) ? last : null
+}
+
+// 燃烧速度按首条到末条消息的时长算（同 ccusage），不足 1 分钟不给速度
+const burnOf = (block, total, now) => {
+  const minutes = (block.last - block.first) / MIN
+  if (minutes < 1) return { perMinute: null, projected: null }
+  const perMinute = total / minutes
+  return { perMinute, projected: Math.round(total + perMinute * Math.max(0, (block.end - now) / MIN)) }
 }
 
 const startOfDay = (now, daysAgo = 0) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo).getTime()
+const localDate = ms => {
+  const d = new Date(ms)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
 
-// 一次读取，同时算出四种统计
-const allUsage = async (now = new Date(), dirs = projectDirs()) => {
-  const nowMs = now.getTime()
-  const ranges = {
-    today: startOfDay(now),
-    week: startOfDay(now, 6),
-    month: new Date(now.getFullYear(), now.getMonth(), 1).getTime(),
-  }
-  const blockFrom = nowMs - 2 * BLOCK_MS // 活动窗口的起点最多在 5 小时前，多读一段用来判断窗口边界
-  const entries = await collect(Math.min(ranges.month, ranges.week, blockFrom), nowMs + 1, dirs)
-  const since = from => sum(entries.filter(e => e.ts >= from))
-  const block = activeBlock(entries.filter(e => e.ts >= blockFrom), nowMs)
+// 最近活跃的会话：模型、用量、上下文占用（最后一条消息的输入 + 缓存 = 当时上下文大小）
+const sessionOf = (entries, prices) => {
+  const lastEntry = entries[entries.length - 1]
+  if (!lastEntry) return null
+  const list = entries.filter(e => e.sessionId === lastEntry.sessionId)
+  const context = lastEntry.input + lastEntry.cacheCreate + lastEntry.cacheRead
+  const window = contextWindowOf(lastEntry.model, context, prices)
   return {
-    today: since(ranges.today),
-    week: since(ranges.week),
-    month: since(ranges.month),
-    block: block ? { ...sum(block.entries), start: block.start, end: block.end } : null,
+    id: lastEntry.sessionId,
+    project: lastEntry.project,
+    model: lastEntry.model,
+    last: lastEntry.ts,
+    context,
+    contextWindow: window,
+    contextPct: context / window,
+    ...sum(list, prices),
   }
 }
 
-const todayUsage = async (now = new Date(), dirs = projectDirs()) => (await allUsage(now, dirs)).today
+/**
+ * 一次读取，算出状态栏要的全部统计。
+ * opts.prices：单价覆盖；opts.blockLimit：'max'（历史最高窗口）/ 'off' / 数字
+ */
+const allUsage = async (now = new Date(), dirs = projectDirs(), opts = {}) => {
+  const nowMs = now.getTime()
+  const from = Math.min(new Date(now.getFullYear(), now.getMonth(), 1).getTime(), startOfDay(now, 29))
+  const entries = await collect(from, nowMs + 1, dirs)
+  const since = ms => sum(entries.filter(e => e.ts >= ms), opts.prices)
+  const blocks = blocksOf(entries)
+  const lastBlock = blocks[blocks.length - 1]
+  const active = isActive(lastBlock, nowMs) ? lastBlock : null
 
-const fmt = n => (n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n))
+  let block = null
+  if (active) {
+    const t = sum(active.entries, opts.prices)
+    const done = blocks.filter(b => b !== active)
+    const custom = Number(opts.blockLimit)
+    const limitSource = opts.blockLimit === 'off' ? null : Number.isFinite(custom) && custom > 0 ? 'custom' : done.length ? 'max' : null
+    const limit = limitSource === 'custom' ? custom : limitSource === 'max' ? Math.max(...done.map(b => sum(b.entries).total)) : null
+    block = { ...t, start: active.start, end: active.end, limit, limitSource, pct: limit ? t.total / limit : null, ...burnOf(active, t.total, nowMs) }
+    block.projectedPct = limit && block.projected ? block.projected / limit : null
+  }
+
+  return {
+    today: since(startOfDay(now)),
+    week: since(startOfDay(now, 6)),
+    month: since(new Date(now.getFullYear(), now.getMonth(), 1).getTime()),
+    block,
+    session: sessionOf(entries, opts.prices),
+  }
+}
+
+const todayUsage = async (now = new Date(), dirs = projectDirs(), opts) => (await allUsage(now, dirs, opts)).today
+
+// 仪表盘：近 days 天按天 / 模型 / 项目 / 会话汇总
+const dashboardData = async (now = new Date(), days = 30, dirs = projectDirs(), opts = {}) => {
+  const from = startOfDay(now, days - 1)
+  const entries = await collect(from, now.getTime() + 1, dirs)
+  const group = (keyOf) => {
+    const m = new Map()
+    for (const e of entries) {
+      const k = keyOf(e)
+      if (!m.has(k)) m.set(k, [])
+      m.get(k).push(e)
+    }
+    return m
+  }
+  const daily = []
+  const byDay = group(e => localDate(e.ts))
+  for (let i = days - 1; i >= 0; i--) {
+    const date = localDate(startOfDay(now, i))
+    const t = sum(byDay.get(date) || [], opts.prices)
+    daily.push({ date, ...t, byModel: undefined })
+  }
+  const total = sum(entries, opts.prices)
+  const projects = [...group(e => e.project)].map(([name, list]) => ({
+    name,
+    sessions: new Set(list.map(e => e.sessionId)).size,
+    ...sum(list, opts.prices),
+    byModel: undefined,
+  })).sort((a, b) => b.total - a.total)
+  const sessions = [...group(e => e.sessionId)].map(([id, list]) => {
+    const t = sum(list, opts.prices)
+    const model = Object.entries(t.byModel).sort((a, b) => b[1].total - a[1].total)[0][0]
+    return { id, project: list[0].project, model, start: list[0].ts, last: list[list.length - 1].ts, ...t, byModel: undefined }
+  }).filter(s => s.total > 0).sort((a, b) => b.last - a.last) // 去掉 <synthetic> 之类 0 用量的会话
+  const models = Object.entries(total.byModel).map(([name, t]) => ({ name, ...t })).filter(m => m.total > 0).sort((a, b) => b.total - a.total)
+  const promptTokens = total.input + total.cacheCreate + total.cacheRead
+  return {
+    generatedAt: now.getTime(),
+    days,
+    total: { ...total, byModel: undefined },
+    cacheHitRate: promptTokens ? total.cacheRead / promptTokens : null,
+    daily,
+    models,
+    projects,
+    sessions: sessions.slice(0, 20),
+  }
+}
+
+const fmt = n => (n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(Math.round(n)))
+const fmtCost = n => (n >= 100 ? '$' + n.toFixed(0) : '$' + n.toFixed(2))
 
 const fmtDuration = ms => {
   const min = Math.max(0, Math.round(ms / 60000))
   return min >= 60 ? `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}m` : `${min}m`
 }
 
-module.exports = { allUsage, todayUsage, activeBlock, collect, sum, fmt, fmtDuration }
+module.exports = { allUsage, todayUsage, dashboardData, activeBlock, blocksOf, burnOf, collect, sum, fmt, fmtCost, fmtDuration, localDate, DAY }

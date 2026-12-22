@@ -17,7 +17,7 @@
   <rect x="40" y="38" width="44" height="44" rx="11" fill="url(#accent)"/>
   <polyline points="48,60 56,60 60,50 66,70 71,55 74,60 82,60" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="100" y="58" fill="#f2f2f2" font-size="24" font-weight="700">Claude Token Usage</text>
-  <text x="100" y="80" fill="#9a9a9a" font-size="14">Today · 5-hour block · 7 days · Month — right in your VS Code status bar</text>
+  <text x="100" y="80" fill="#9a9a9a" font-size="14">Tokens or cost · 5-hour block burn rate · context usage · 30-day dashboard — 100% local</text>
 
   <!-- 左：切换显示类型 -->
   <g filter="url(#shadow)">
@@ -87,14 +87,15 @@
 
   <!-- 底部四种样式 -->
   <g font-size="13">
-    <rect x="40" y="504" width="160" height="30" rx="6" fill="#1f1f1f" stroke="#2f2f2f"/>
-    <text x="120" y="524" fill="#d4d4d4" text-anchor="middle">∿ 今日 348.0M</text>
-    <rect x="214" y="504" width="220" height="30" rx="6" fill="#1f1f1f" stroke="#2f2f2f"/>
-    <text x="324" y="524" fill="#d4d4d4" text-anchor="middle">∿ 5h 351.9M · 剩0h38m</text>
-    <rect x="448" y="504" width="150" height="30" rx="6" fill="#1f1f1f" stroke="#2f2f2f"/>
-    <text x="523" y="524" fill="#d4d4d4" text-anchor="middle">∿ 7天 1.29B</text>
-    <rect x="612" y="504" width="150" height="30" rx="6" fill="#1f1f1f" stroke="#2f2f2f"/>
-    <text x="687" y="524" fill="#d4d4d4" text-anchor="middle">∿ 本月 2.24B</text>
-    <text x="920" y="524" fill="#6f6f6f" text-anchor="end" font-size="12">100% local · no network</text>
+    <rect x="40" y="504" width="140" height="30" rx="6" fill="#1f1f1f" stroke="#2f2f2f"/>
+    <text x="110" y="524" fill="#d4d4d4" text-anchor="middle">∿ 今日 348.0M</text>
+    <rect x="190" y="504" width="120" height="30" rx="6" fill="#1f1f1f" stroke="#2f2f2f"/>
+    <text x="250" y="524" fill="#d4d4d4" text-anchor="middle">∿ 今日 $219</text>
+    <rect x="320" y="504" width="240" height="30" rx="6" fill="#5a4a14" stroke="#7a6418"/>
+    <text x="440" y="524" fill="#f2f2f2" text-anchor="middle">∿ 5h 351.9M 88% · 剩0h38m</text>
+    <rect x="570" y="504" width="180" height="30" rx="6" fill="#1f1f1f" stroke="#2f2f2f"/>
+    <text x="660" y="524" fill="#d4d4d4" text-anchor="middle">∿ 会话 42% · 554.2M</text>
+    <rect x="760" y="504" width="160" height="30" rx="6" fill="#1f1f1f" stroke="#2f2f2f"/>
+    <text x="840" y="524" fill="#d4d4d4" text-anchor="middle">∿ 本月 2.24B</text>
   </g>
 </svg>
