@@ -1,8 +1,8 @@
 {
   "name": "claude-token-usage",
   "displayName": "Claude Token Usage",
-  "description": "Show today's Claude Code token usage in the VS Code status bar (same numbers as `ccusage daily`).",
-  "version": "0.1.0",
+  "description": "Claude Code token usage in the status bar: today, 5-hour block, last 7 days or this month (same numbers as ccusage).",
+  "version": "0.2.0",
   "publisher": "sountstars",
   "license": "MIT",
   "repository": { "type": "git", "url": "https://github.com/sountstars/vscode-claude-token-usage.git" },
@@ -13,11 +13,19 @@
   "activationEvents": ["onStartupFinished"],
   "contributes": {
     "commands": [
-      { "command": "claudeTokenUsage.refresh", "title": "Claude Token Usage: 刷新" }
+      { "command": "claudeTokenUsage.refresh", "title": "Claude Token Usage: Refresh" },
+      { "command": "claudeTokenUsage.pickMode", "title": "Claude Token Usage: Switch Display" }
     ],
     "configuration": {
       "title": "Claude Token Usage",
       "properties": {
+        "claudeTokenUsage.mode": {
+          "type": "string",
+          "enum": ["today", "block", "week", "month"],
+          "enumDescriptions": ["今日", "当前 5 小时计费窗口", "最近 7 天", "本月"],
+          "default": "today",
+          "description": "状态栏显示哪种统计（也可以点击状态栏切换）"
+        },
         "claudeTokenUsage.alignment": {
           "type": "string",
           "enum": ["left", "right"],
