@@ -87,6 +87,15 @@ const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`)
   assert.strictEqual(all.session.context, 1101)
   assert.strictEqual(all.session.total, 2222)
 
+  // requestId 为空：同一条回复拆成多行、每行同一份 usage，只能按 message.id 算一次
+  const nr = fs.mkdtempSync(path.join(os.tmpdir(), 'ctu-nr-'))
+  fs.mkdirSync(path.join(nr, 'p'))
+  const noReq = (id, ts) => JSON.stringify({ type: 'assistant', timestamp: ts, message: { id, model: 'm1', usage: u } })
+  fs.writeFileSync(path.join(nr, 'p', 'x.jsonl'), [noReq('mA', today), noReq('mA', today), noReq('mA', today), noReq('mB', today)].join('\n'))
+  fs.utimesSync(path.join(nr, 'p', 'x.jsonl'), todaySec, todaySec)
+  assert.strictEqual((await todayUsage(now, [nr])).total, 2222)
+  fs.rmSync(nr, { recursive: true, force: true })
+
   // ── 5 小时窗口 ──
   const at = (h, m = 0) => new Date(2026, 11, 22, h, m).getTime()
   const en = (ts, n = 1) => ({ ts, input: n, output: 0, cacheCreate: 0, cacheRead: 0, model: 'm' })

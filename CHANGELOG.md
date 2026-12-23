@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3 — 2026-12-23
+
+- **Fix over-counting when `requestId` is missing.** Requests through a gateway or relay often have no `requestId`, and Claude Code writes one reply as several lines with the same usage. Those lines are now deduplicated by `message.id`. On real data this brought one day from 951M (what ccusage also reports) down to the correct 422M, matching the team usage dashboard.
+
 ## 0.3.2 — 2026-12-22
 
 - No more `…` placeholder: the status bar item appears once the first numbers are ready (or `--` with the reason on hover).

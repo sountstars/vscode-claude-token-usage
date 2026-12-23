@@ -54,11 +54,11 @@ token 和费用也可以在同一个菜单里切换。
 
 写的时候踩了一些坑，记录一下，也许对写类似工具的人有用。
 
-### 口径和 ccusage 对齐
+### 去重：比 ccusage 多想了一步
 
 Claude Code 把每轮对话写在 `~/.claude/projects/**/*.jsonl` 里。同一条消息可能在多个文件里重复出现（比如 resume 会话的时候），所以要按 `message.id + requestId` 去重，这和 ccusage 的规则一致。
 
-我拿自己的真实数据对过：今日、近 7 天、本月的总数和 `ccusage daily` **完全一致**。
+但有个坑：如果请求经过网关或中转，日志里的 `requestId` 是空的。Claude Code 又会把一条回复按内容块拆成几行写入、每行带同一份用量——这时只按 `message.id + requestId` 去重等于没去重。我自己某天 ccusage 显示 **951M**，按 `message.id` 去重后实际只有 **422M**，多算了一倍多（公司的用量看板就是按后者算的，一对就对上了）。所以插件在 `requestId` 为空时改按 `message.id` 去重；有 `requestId` 时和 ccusage 完全一致。
 
 ### 增量读取：从 3 秒到 44 毫秒
 

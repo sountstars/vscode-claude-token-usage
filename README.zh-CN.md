@@ -135,12 +135,12 @@ code --install-extension claude-token-usage-*.vsix
 ## 统计口径
 
 - 读取 `~/.claude/projects/**/*.jsonl` 和 `~/.config/claude/projects/**/*.jsonl`；设置了 `CLAUDE_CONFIG_DIR` 时读其中列出的目录（逗号分隔）。
-- 只算带 `usage` 的 assistant 消息，按 `message.id + requestId` 去重，规则同 ccusage。
+- 只算带 `usage` 的 assistant 消息，按 `message.id + requestId` 去重。`requestId` 为空时（经网关 / 中转的请求常常没有）改按 `message.id` 去重：Claude Code 会把一条回复拆成几行写入、每行带同一份用量，逐行累加会多算一两倍。
 - 合计 = 输入 + 输出 + 缓存写入 + 缓存读取；日、周、月边界按本地时区。
 - 5 小时窗口规则同 ccusage：从首条消息所在整点开始，持续 5 小时；空档超过 5 小时开新窗口。燃烧速度 = 窗口用量 ÷ 首末两条消息之间的分钟数。
 - 上下文占用 = 会话最后一条消息的输入 + 缓存 token，除以该模型的上下文窗口（当前 Claude 模型为 1M）。
 
-已用真实数据和 ccusage 对比：今日、近 7 天、本月数字完全一致。
+有 `requestId` 时与 ccusage 完全一致；没有时 ccusage 会逐行累加而多算——实测某天 ccusage 显示 951M，去重后实际是 422M，本插件显示的是后者。
 
 ## 常见问题
 

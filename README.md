@@ -135,12 +135,12 @@ Using a relay, Bedrock or Vertex? Override with your actual prices:
 ## How it counts
 
 - Reads `~/.claude/projects/**/*.jsonl` and `~/.config/claude/projects/**/*.jsonl`, or every path listed in `CLAUDE_CONFIG_DIR` (comma separated).
-- Counts assistant messages that carry a `usage` field, deduplicated by `message.id + requestId` — the same rule as ccusage.
+- Counts assistant messages that carry a `usage` field, deduplicated by `message.id + requestId`. When `requestId` is empty (requests through a gateway or relay often lack it), it falls back to `message.id` alone: Claude Code writes one reply as several lines that all carry the same usage, so counting every line would double- or triple-count.
 - Total = input + output + cache creation + cache read. Day, week and month boundaries use your local time zone.
 - 5-hour blocks follow ccusage: a block starts at the top of the hour of its first message and lasts 5 hours; a gap of more than 5 hours starts a new one. Burn rate = block tokens ÷ minutes between its first and last message.
 - Context usage = input + cache tokens of the session's last message, against the model's context window (1M for current Claude models).
 
-Verified against ccusage on real data: identical totals for today, 7 days and month.
+When `requestId` is present, totals match ccusage exactly. When it is missing, ccusage adds up every line and over-reports — on one real day, ccusage said 951M while the deduplicated total was 422M; this extension reports the latter.
 
 ## FAQ
 

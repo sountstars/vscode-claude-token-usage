@@ -44,7 +44,9 @@ const parseLine = (line, file = '') => {
   const ts = Date.parse(d.timestamp)
   if (isNaN(ts)) return null
   return {
-    key: msg.id && d.requestId ? `${msg.id}:${d.requestId}` : null,
+    // requestId 为空时（经网关 / 中转，响应头里没有 request-id）只按 message.id 去重：
+    // Claude Code 会把一条回复按内容块拆成多行、每行带同一份 usage，逐行累加会多算一倍多（ccusage 在这种情况下就会多算）
+    key: msg.id ? `${msg.id}:${d.requestId || ''}` : null,
     ts,
     model: msg.model || 'unknown',
     sessionId: d.sessionId || path.basename(file, '.jsonl'),
